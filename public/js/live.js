@@ -36,7 +36,7 @@
 
   async function search(api, query) {
     const data = await mw(api.base, { action: "query", list: "search", srsearch: query, srlimit: String(MAX_PAGES), srnamespace: "0" });
-    return (data.query && data.query.search || []).map(r => r.title);
+    return (data.query && data.query.search || []).map(r => r.title).filter(t => !/\/[a-z]{2}(-[a-z]+)?$/.test(t));
   }
 
   function pageUrl(api, title) {
