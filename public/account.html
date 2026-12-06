@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Glosly Account</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="pages.css?v=4">
+</head>
+<body class="page">
+<div class="wrap">
+    <header>
+        <a class="brand" href="./">
+            <img class="logo" src="logo.svg" alt="" width="34" height="35">
+            <div>
+                <h1>Glosly</h1>
+                <p>The library of the gaming world</p>
+            </div>
+        </a>
+        <nav>
+            <a href="./">Chat</a>
+            <a href="pricing.html">Pricing</a>
+            <a href="extension.html">Extension</a>
+            <a href="account.html" id="account-link" aria-current="page">Sign in</a>
+        </nav>
+    </header>
+
+    <section class="card" id="auth" hidden>
+        <h2 id="auth-title">Create your account</h2>
+        <p id="auth-sub">Save your answers and unlock creator tools.</p>
+        <form id="auth-form">
+            <label class="field">Email
+                <input id="email" type="email" autocomplete="email" required>
+            </label>
+            <label class="field">Password
+                <input id="password" type="password" autocomplete="new-password" minlength="8" required>
+            </label>
+            <button class="cta" type="submit" id="auth-submit">Create account</button>
+        </form>
+        <div class="msg-line" id="auth-msg" role="status"></div>
+        <div class="switch" id="auth-switch"></div>
+    </section>
+
+    <section id="me" hidden>
+        <div class="hero">
+            <h2 id="me-title">Your account</h2>
+            <p id="me-plan"></p>
+            <a class="cta" id="upgrade" href="pricing.html" style="display:inline-block">See Creator plan</a>
+            <button class="cta ghost" id="signout" type="button" style="display:inline-block;margin-left:8px;cursor:pointer;font:inherit">Sign out</button>
+        </div>
+        <h3>Your answers</h3>
+        <ul class="history" id="history"></ul>
+    </section>
+
+    <section class="card" id="soon" hidden>
+        <h2>Accounts are almost here</h2>
+        <p>Sign up opens very soon. You can keep asking Glosly anything in the meantime.</p>
+        <a class="cta" href="./">Back to chat</a>
+    </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=4"></script>
+<script src="js/account.js?v=4"></script>
+<script>
+{
+    const A = GloslyAccount;
+    const $ = id => document.getElementById(id);
+    const wanted = new URLSearchParams(location.search).get("plan");
+    let mode = "signup";
+
+    function setMode(next) {
+        mode = next;
+        $("auth-title").textContent = mode === "signup" ? "Create your account" : "Welcome back";
+        $("auth-submit").textContent = mode === "signup" ? "Create account" : "Sign in";
+        $("password").autocomplete = mode === "signup" ? "new-password" : "current-password";
+        $("auth-switch").replaceChildren(
+            document.createTextNode(mode === "signup" ? "Already have an account? " : "New to Glosly? "),
+            Object.assign(document.createElement("button"), {
+                type: "button",
+                textContent: mode === "signup" ? "Sign in" : "Create account",
+                onclick: () => setMode(mode === "signup" ? "signin" : "signup"),
+            }),
+        );
+        $("auth-msg").textContent = "";
+    }
+
+    async function showAccount() {
+        const p = await A.profile();
+        if (wanted && wanted.startsWith("creator") && p.plan !== "creator") {
+            await A.client.from("profiles").update({ wants_plan: wanted }).eq("id", p.id);
+            p.wants_plan = wanted;
+        }
+        $("me-title").textContent = p.email;
+        $("me-plan").textContent = p.plan === "creator"
+            ? "Creator plan. Thanks for supporting Glosly."
+            : p.wants_plan
+                ? "Player plan. You're on the Creator early-access list; we'll email you when checkout opens."
+                : "Player plan. Free forever.";
+        $("upgrade").hidden = p.plan === "creator";
+        const list = $("history");
+        list.replaceChildren();
+        const items = await A.history();
+        if (!items.length) list.append(Object.assign(document.createElement("li"), { textContent: "Answers you get while signed in show up here." }));
+        for (const h of items) {
+            const li = document.createElement("li");
+            const q = document.createElement("b");
+            q.textContent = h.question;
+            const meta = document.createElement("small");
+            meta.textContent = [h.game, new Date(h.created_at).toLocaleDateString()].filter(Boolean).join(" · ");
+            li.append(q, document.createElement("br"), document.createTextNode(h.answer.replace(/\[\d\]/g, "")), meta);
+            list.append(li);
+        }
+        $("auth").hidden = true;
+        $("me").hidden = false;
+        A.updateLink();
+    }
+
+    $("auth-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const email = $("email").value.trim();
+        const password = $("password").value;
+        $("auth-msg").textContent = "...";
+        const { data, error } = mode === "signup"
+            ? await A.client.auth.signUp({ email, password, options: { emailRedirectTo: location.href } })
+            : await A.client.auth.signInWithPassword({ email, password });
+        if (error) { $("auth-msg").textContent = error.message; return; }
+        if (mode === "signup" && !data.session) { $("auth-msg").textContent = "Check your email to confirm your account."; return; }
+        showAccount();
+    });
+
+    $("signout").addEventListener("click", async () => {
+        await A.client.auth.signOut();
+        location.href = "./";
+    });
+
+    (async () => {
+        if (!A.enabled) { $("soon").hidden = false; return; }
+        if (await A.user()) return showAccount();
+        setMode(wanted ? "signup" : "signin");
+        $("auth").hidden = false;
+    })();
+}
+</script>
+</body>
+</html>

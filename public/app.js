@@ -144,6 +144,7 @@ async function liveMessage(run) {
             bubble = done;
             for (const n of used) if (reply.sources[n - 1]) msg.append(wikiLink(reply.sources[n - 1], n));
             last = { question: reply.question, game: reply.game, sources: reply.sources };
+            if (window.GloslyAccount && GloslyAccount.enabled) GloslyAccount.saveHistory(reply.question || "", reply.answer, reply.game).catch(() => {});
             if (!reply.detailed) msg.append(moreButton(() => liveMessage(cb => GloslyLive.detail(GLOSLY_API, last, cb).then(r => ({ ...r, detailed: true })))));
         } else {
             bubble.textContent = reply.reason === "not_game" ? t.notGame : t.notFound;
@@ -185,7 +186,10 @@ async function ask(question) {
     liveMessage(onText => GloslyLive.ask(GLOSLY_API, question, last || (lastGameName ? { game: lastGameName } : null), onText));
 }
 
-ask(GLOSLY_KB.find(entry => entry.id === 3).q);
+const params = new URLSearchParams(location.search);
+if (params.get("embed")) document.body.classList.add("embed");
+if (params.get("q")) setTimeout(() => ask(params.get("q")), 0);
+else ask(GLOSLY_KB.find(entry => entry.id === 3).q);
 
 const suggestions = document.getElementById("suggestions");
 const examples = live

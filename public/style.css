@@ -317,3 +317,13 @@ button:focus-visible, input:focus-visible, a:focus-visible {
     .msg { animation: rise 0.18s ease-out; }
     @keyframes rise { from { transform: translateY(4px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 }
+
+/* extension side panel */
+.embed header p, .embed .note { display: none; }
+.embed header { padding: 12px 0 10px; }
+
+.top-nav { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+.top-nav a { color: var(--muted); text-decoration: none; }
+.top-nav a:hover { color: var(--ink); }
+@media (max-width: 600px) { .top-nav a[href="pricing.html"], .top-nav a[href="extension.html"] { display: none; } }
+.embed .top-nav a { display: none; }

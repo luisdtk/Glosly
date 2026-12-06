@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Glosly Pricing</title>
+    <meta name="description" content="Glosly is free for players. Creator plan for content creators: game dossiers, patch summaries, trending questions and video ideas.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="pages.css?v=4">
+</head>
+<body class="page">
+<div class="wrap">
+    <header>
+        <a class="brand" href="./">
+            <img class="logo" src="logo.svg" alt="" width="34" height="35">
+            <div>
+                <h1>Glosly</h1>
+                <p>The library of the gaming world</p>
+            </div>
+        </a>
+        <nav>
+            <a href="./">Chat</a>
+            <a href="pricing.html" aria-current="page">Pricing</a>
+            <a href="extension.html">Extension</a>
+            <a href="account.html" id="account-link">Sign in</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h2>Free for players. Built for creators.</h2>
+        <p>Every answer is free, in any language, with its source. Creators get tools that turn the library into videos.</p>
+        <div class="toggle" role="group" aria-label="Billing period">
+            <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
+            <button type="button" data-period="yearly" aria-pressed="false">Yearly <span>2 months free</span></button>
+        </div>
+    </section>
+
+    <section class="plans">
+        <article class="plan">
+            <h3>Player</h3>
+            <p class="price"><b>$0</b> forever</p>
+            <ul>
+                <li>Answers about any game</li>
+                <li>Any language</li>
+                <li>Source on every answer</li>
+                <li>More detail on request</li>
+                <li>Browser extension</li>
+            </ul>
+            <a class="cta ghost" href="./">Start asking</a>
+        </article>
+
+        <article class="plan featured">
+            <h3>Creator</h3>
+            <p class="price"><b id="price">$7.99</b> <span id="period">per month</span></p>
+            <p class="save" id="save" hidden>$79 per year, you save $16.88</p>
+            <ul>
+                <li>Everything in Player</li>
+                <li>Game dossier: the key facts of any game in one page</li>
+                <li>Patch summaries in plain words</li>
+                <li>Trending questions players ask right now</li>
+                <li>Video ideas with titles and hooks</li>
+                <li>Answer history saved to your account</li>
+            </ul>
+            <a class="cta" id="creator-cta" href="account.html?plan=creator-monthly">Get Creator</a>
+        </article>
+    </section>
+
+    <p class="fine">Prices in US dollars. Cancel anytime.</p>
+</div>
+<script>
+{
+    const prices = {
+        monthly: { price: "$7.99", period: "per month", plan: "creator-monthly" },
+        yearly: { price: "$79", period: "per year", plan: "creator-yearly" },
+    };
+    const buttons = document.querySelectorAll(".toggle button");
+    function setPeriod(period) {
+        const p = prices[period];
+        document.getElementById("price").textContent = p.price;
+        document.getElementById("period").textContent = p.period;
+        document.getElementById("save").hidden = period !== "yearly";
+        document.getElementById("creator-cta").href = "account.html?plan=" + p.plan;
+        buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.period === period)));
+    }
+    buttons.forEach(b => b.addEventListener("click", () => setPeriod(b.dataset.period)));
+}
+</script>
+</body>
+</html>

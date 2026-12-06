@@ -14,6 +14,10 @@ https://luisdtk.github.io/Glosly/
 - `public/config.js` API url
 - `worker/` Cloudflare Worker, calls Groq (key stays server side)
 - `server.py` FastAPI + Groq (local only)
+- `public/pricing.html`, `public/account.html`, `public/extension.html`
+- `public/js/account.js` accounts (Supabase)
+- `supabase/schema.sql` database tables
+- `extension/` Chrome extension (side panel, right-click "Ask Glosly")
 - `tests/` search tests
 
 ## Run
