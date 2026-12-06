@@ -1,4 +1,4 @@
-// live answers: plan (API) -> wiki search (browser) -> answer (API)
+// live answers: library (API) -> wiki search -> streamed answer (API)
 (function (root) {
   const MAX_PAGES = 3;
   const MAX_CHARS = 5000;
@@ -89,20 +89,59 @@
     return [];
   }
 
-  async function ask(api, question, previousGame, onStep) {
-    onStep("Finding the game...");
-    const plan = await post(api, "/plan", { question, previousGame });
-    if (!plan.is_game) return { found: false, reason: "not_game" };
-
-    onStep(`Searching ${plan.game || "the"} wikis...`);
-    const sources = await gatherSources(plan, question);
-    if (!sources.length) return { found: false, game: plan.game, reason: "no_sources" };
-
-    onStep("Reading " + sources.length + (sources.length > 1 ? " pages..." : " page..."));
-    const result = await post(api, "/answer", { question, game: plan.game, sources });
-    if (result.answer === "NOT_FOUND") return { found: false, game: plan.game, reason: "not_in_sources", sources };
-    return { found: true, game: plan.game, answer: result.answer, sources, cited: result.cited };
+  // streams the answer text into onText, returns the full text
+  async function streamAnswer(api, body, onText) {
+    const res = await fetch(api.replace(/\/$/, "") + "/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Request failed");
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      if (!"NOT_FOUND".startsWith(text.trim().slice(0, 9))) onText(text);
+    }
+    return text.trim();
   }
 
-  root.GloslyLive = { ask, gatherSources };
+  function finish(text, game, sources) {
+    if (!text || text.includes("NOT_FOUND")) return { found: false, game, reason: "not_in_sources", sources };
+    const cited = [...new Set([...text.matchAll(/\[(\d)\]/g)].map(m => Number(m[1])))].filter(n => n >= 1 && n <= sources.length);
+    return { found: true, game, answer: text, sources, cited };
+  }
+
+  // last = { question, game, sources } of the previous answer
+  async function ask(api, question, last, onText) {
+    const first = await post(api, "/ask", { question, previousGame: last && last.game, previousQuestion: last && last.question });
+    if (first.hit) {
+      onText(first.hit.answer);
+      return { ...finish(first.hit.answer, first.hit.game, first.hit.sources), question };
+    }
+    const plan = first.plan;
+    if (plan.wants_detail && last) return detail(api, last, onText);
+    if (!plan.is_game) return { found: false, reason: "not_game" };
+
+    const sources = await gatherSources(plan, question);
+    if (!sources.length) return { found: false, game: plan.game, reason: "no_sources" };
+    const text = await streamAnswer(api, { question, game: plan.game, lang: plan.lang, query: plan.query, sources }, onText);
+    return { ...finish(text, plan.game, sources), question };
+  }
+
+  async function detail(api, last, onText) {
+    let sources = last.sources && last.sources[0] && last.sources[0].text ? last.sources : null;
+    if (!sources) {
+      const plan = await post(api, "/plan", { question: last.question, previousGame: last.game });
+      sources = await gatherSources(plan, last.question);
+    }
+    if (!sources.length) return { found: false, game: last.game, reason: "no_sources" };
+    const text = await streamAnswer(api, { question: last.question, game: last.game, sources, detail: true }, onText);
+    return { ...finish(text, last.game, sources), question: last.question };
+  }
+
+  root.GloslyLive = { ask, detail, gatherSources };
 })(window);

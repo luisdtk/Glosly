@@ -4,7 +4,6 @@ const sendButton = form.querySelector("button");
 const chatLog = document.getElementById("chat-log");
 const glosly = Glosly.createGlosly(GLOSLY_KB);
 const live = typeof GLOSLY_API === "string" && GLOSLY_API !== "";
-let lastGame = "";
 let busy = false;
 
 const badge = document.getElementById("game-badge");
@@ -96,6 +95,70 @@ function setBusy(value) {
     sendButton.disabled = value;
 }
 
+const TEXT = {
+    en: { more: "More detail", notGame: "Glosly only answers questions about video games.", notFound: "Glosly doesn't know this one yet. Try naming the item, boss or place.", offline: "Glosly couldn't answer right now. Try again in a moment." },
+    pt: { more: "Mais detalhes", notGame: "O Glosly só responde perguntas sobre videogames.", notFound: "O Glosly ainda não sabe essa. Tente citar o item, chefe ou lugar.", offline: "O Glosly não conseguiu responder agora. Tente de novo em instantes." },
+    es: { more: "Más detalles", notGame: "Glosly solo responde preguntas sobre videojuegos.", notFound: "Glosly aún no sabe esto. Prueba a nombrar el objeto, jefe o lugar.", offline: "Glosly no pudo responder ahora. Inténtalo de nuevo en un momento." },
+    fr: { more: "Plus de détails", notGame: "Glosly répond seulement aux questions sur les jeux vidéo.", notFound: "Glosly ne connaît pas encore la réponse. Essaie de nommer l'objet, le boss ou le lieu.", offline: "Glosly n'a pas pu répondre. Réessaie dans un instant." },
+    de: { more: "Mehr Details", notGame: "Glosly beantwortet nur Fragen zu Videospielen.", notFound: "Glosly weiß das noch nicht. Nenne den Gegenstand, Boss oder Ort.", offline: "Glosly konnte gerade nicht antworten. Versuch es gleich noch einmal." },
+};
+const t = TEXT[(navigator.language || "en").slice(0, 2)] || TEXT.en;
+
+let last = null;
+
+function typingBubble() {
+    const bubble = el("div", "bubble typing");
+    bubble.append(el("span"), el("span"), el("span"));
+    return bubble;
+}
+
+function moreButton(onClick) {
+    const button = el("button", "more", t.more);
+    button.type = "button";
+    button.onclick = () => { button.remove(); onClick(); };
+    return button;
+}
+
+// runs a live request inside a new bot message
+async function liveMessage(run) {
+    setBusy(true);
+    const msg = el("div", "msg bot");
+    msg.append(el("div", "label", "Glosly"));
+    let bubble = typingBubble();
+    msg.append(bubble);
+    chatLog.append(msg);
+    scrollDown();
+    const onText = text => {
+        if (bubble.classList.contains("typing")) { bubble.className = "bubble"; }
+        bubble.textContent = text.replace(/NOT_FOUND/g, "").trim();
+        scrollDown();
+    };
+    try {
+        const reply = await run(onText);
+        bubble.className = "bubble";
+        if (reply.game) lastGameName = reply.game;
+        if (reply.found) {
+            const used = reply.cited.length ? reply.cited : reply.sources.map((_, i) => i + 1);
+            const done = answerBubble(reply.answer, reply.sources);
+            bubble.replaceWith(done);
+            bubble = done;
+            for (const n of used) if (reply.sources[n - 1]) msg.append(wikiLink(reply.sources[n - 1], n));
+            last = { question: reply.question, game: reply.game, sources: reply.sources };
+            if (!reply.detailed) msg.append(moreButton(() => liveMessage(cb => GloslyLive.detail(GLOSLY_API, last, cb).then(r => ({ ...r, detailed: true })))));
+        } else {
+            bubble.textContent = reply.reason === "not_game" ? t.notGame : t.notFound;
+        }
+    } catch (err) {
+        bubble.className = "bubble";
+        bubble.textContent = err.message.includes("busy") ? err.message : t.offline;
+    }
+    setBusy(false);
+    scrollDown();
+    input.focus();
+}
+
+let lastGameName = "";
+
 async function ask(question) {
     question = question.trim();
     if (!question || busy) return;
@@ -104,47 +167,22 @@ async function ask(question) {
 
     const result = glosly.answer(question);
     if (result.found) {
-        lastGame = "Elden Ring";
+        lastGameName = "Elden Ring";
+        last = { question, game: "Elden Ring", sources: null };
         const msg = addMessage("bot", result.entry.a);
         msg.append(sourceLink(result.entry));
-        if (result.related.length) msg.append(relatedLine(result.related, "Also related:"));
+        if (live) msg.append(moreButton(() => liveMessage(cb => GloslyLive.detail(GLOSLY_API, { question, game: "Elden Ring", sources: null }, cb).then(r => ({ ...r, detailed: true })))));
         scrollDown();
         return;
     }
 
     if (!live) {
-        const msg = addMessage("bot", "Glosly doesn't have a checked answer for that yet. Try asking another way.");
+        const msg = addMessage("bot", t.notFound);
         if (result.related.length) msg.append(relatedLine(result.related, "Maybe you meant:"));
         return;
     }
 
-    setBusy(true);
-    const msg = addMessage("bot", "");
-    const bubble = msg.querySelector(".bubble");
-    bubble.classList.add("pending");
-    try {
-        const reply = await GloslyLive.ask(GLOSLY_API, question, lastGame, step => {
-            bubble.textContent = step;
-        });
-        bubble.classList.remove("pending");
-        if (reply.game) lastGame = reply.game;
-        if (reply.found) {
-            const used = reply.cited.length ? reply.cited : reply.sources.map((_, i) => i + 1);
-            bubble.replaceWith(answerBubble(reply.answer, reply.sources));
-            for (const n of used) msg.append(wikiLink(reply.sources[n - 1], n));
-        } else if (reply.reason === "not_game") {
-            bubble.textContent = "Glosly only answers questions about video games. Name the game and ask away.";
-        } else {
-            bubble.textContent = `Glosly couldn't find this in the ${reply.game || "game"} wikis, so it won't guess. Try naming the item, boss or place.`;
-            if (reply.sources) reply.sources.forEach((s, i) => msg.append(wikiLink(s, i + 1)));
-        }
-    } catch (err) {
-        bubble.classList.remove("pending");
-        bubble.textContent = err.message.includes("busy") ? err.message : "Glosly couldn't reach its sources. Try again in a moment.";
-    }
-    setBusy(false);
-    scrollDown();
-    input.focus();
+    liveMessage(onText => GloslyLive.ask(GLOSLY_API, question, last || (lastGameName ? { game: lastGameName } : null), onText));
 }
 
 ask(GLOSLY_KB.find(entry => entry.id === 3).q);
