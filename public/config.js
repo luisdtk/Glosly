@@ -1,2 +1,2 @@
-// Glosly API url (Cloudflare Worker). Empty = local Elden Ring library only.
-const GLOSLY_API = "";
+// API url. Empty = Elden Ring library only
+const GLOSLY_API = "https://glosly-api.luissbck.workers.dev";
