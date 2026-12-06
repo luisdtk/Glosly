@@ -1,0 +1,108 @@
+// live answers: plan (API) -> wiki search (browser) -> answer (API)
+(function (root) {
+  const MAX_PAGES = 3;
+  const MAX_CHARS = 5000;
+  const FALLBACK_WIKI = "en.wikipedia.org";
+
+  async function post(api, path, body) {
+    const res = await fetch(api.replace(/\/$/, "") + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+
+  async function mw(base, params) {
+    const url = base + "?" + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...params });
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }
+
+  // find the api.php of a wiki domain
+  async function findApi(domain) {
+    for (const path of ["/api.php", "/w/api.php"]) {
+      const base = "https://" + domain + path;
+      try {
+        const data = await mw(base, { action: "query", meta: "siteinfo" });
+        if (data.query) return { base, server: "https://" + domain, articlePath: data.query.general.articlepath || "/wiki/$1" };
+      } catch {}
+    }
+    return null;
+  }
+
+  async function search(api, query) {
+    const data = await mw(api.base, { action: "query", list: "search", srsearch: query, srlimit: String(MAX_PAGES), srnamespace: "0" });
+    return (data.query && data.query.search || []).map(r => r.title);
+  }
+
+  function pageUrl(api, title) {
+    return api.server + api.articlePath.replace("$1", encodeURIComponent(title.replace(/ /g, "_")).replace(/%2F/g, "/"));
+  }
+
+  // page html -> plain text, keeping the paragraphs that match the question best
+  function pageText(html, words) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script, style, sup.reference, .navbox, .mw-editsection, .toc, .reference, .gallery, noscript").forEach(n => n.remove());
+    const blocks = [...doc.querySelectorAll("p, li, td, th, h2, h3, dd")]
+      .map(n => n.textContent.replace(/\s+/g, " ").trim())
+      .filter(t => t.length > 25);
+    const unique = [...new Set(blocks)];
+    const scored = unique.map((text, i) => {
+      const lower = text.toLowerCase();
+      const score = words.reduce((s, w) => s + (lower.includes(w) ? 1 : 0), 0) + (i < 4 ? 0.5 : 0);
+      return { text, i, score };
+    });
+    const picked = [];
+    let size = 0;
+    for (const b of scored.slice().sort((a, b) => b.score - a.score)) {
+      if (size + b.text.length > MAX_CHARS) continue;
+      picked.push(b);
+      size += b.text.length;
+    }
+    return picked.sort((a, b) => a.i - b.i).map(b => b.text).join("\n");
+  }
+
+  async function fetchPage(api, title, words) {
+    const data = await mw(api.base, { action: "parse", page: title, prop: "text", redirects: "1", disablelimitreport: "1" });
+    if (!data.parse) return null;
+    return { title: data.parse.title, url: pageUrl(api, data.parse.title), text: pageText(data.parse.text, words) };
+  }
+
+  async function gatherSources(plan, question) {
+    const words = (plan.query + " " + question).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
+    const domains = [...plan.wikis, FALLBACK_WIKI];
+    for (const domain of domains) {
+      const api = await findApi(domain);
+      if (!api) continue;
+      const query = domain === FALLBACK_WIKI ? `${plan.game} ${plan.query}` : plan.query;
+      let titles = [];
+      try { titles = await search(api, query); } catch {}
+      if (!titles.length) continue;
+      const pages = (await Promise.all(titles.map(t => fetchPage(api, t, words).catch(() => null))))
+        .filter(p => p && p.text.length > 100);
+      if (pages.length) return pages;
+    }
+    return [];
+  }
+
+  async function ask(api, question, previousGame, onStep) {
+    onStep("Finding the game...");
+    const plan = await post(api, "/plan", { question, previousGame });
+    if (!plan.is_game) return { found: false, reason: "not_game" };
+
+    onStep(`Searching ${plan.game || "the"} wikis...`);
+    const sources = await gatherSources(plan, question);
+    if (!sources.length) return { found: false, game: plan.game, reason: "no_sources" };
+
+    onStep("Reading " + sources.length + (sources.length > 1 ? " pages..." : " page..."));
+    const result = await post(api, "/answer", { question, game: plan.game, sources });
+    if (result.answer === "NOT_FOUND") return { found: false, game: plan.game, reason: "not_in_sources", sources };
+    return { found: true, game: plan.game, answer: result.answer, sources, cited: result.cited };
+  }
+
+  root.GloslyLive = { ask, gatherSources };
+})(window);

@@ -2,21 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Glosly</title>
+    <meta name="description" content="The library of the gaming world. Ask anything about Elden Ring and get a checked answer with its source.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#000000">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap">
     <link rel="stylesheet" href="style.css">
-    <style></style>
 </head>
 <body>
+<div class="app">
     <header>
-        <h1>Glosly</h1>
-        <p>Gaming Library of Solutions</p>
+        <div class="brand">
+            <img class="logo" src="logo.svg" alt="" width="34" height="35">
+            <div>
+                <h1>Glosly</h1>
+                <p>The library of the gaming world</p>
+            </div>
+        </div>
+        <div class="game" id="game-badge">Elden Ring</div>
     </header>
-    <main id="chat-log"></main>
+    <main id="chat-log" aria-live="polite"></main>
+    <div class="chips" id="suggestions"></div>
     <form id="question-form">
-        <input id="question-input" placeholder="Ask anything about Elden Ring...">
+        <input id="question-input" autocomplete="off" placeholder="Ask anything about Elden Ring..." aria-label="Your question">
         <button type="submit">Ask</button>
-     </form>
+    </form>
+    <p class="note">Every answer links its source.</p>
+</div>
+<script src="config.js"></script>
+<script src="data/elden-ring.js"></script>
+<script src="js/search.js"></script>
+<script src="js/glosly.js"></script>
+<script src="js/live.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

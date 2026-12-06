@@ -1,0 +1,6 @@
+name = "glosly-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[ai]
+binding = "AI"

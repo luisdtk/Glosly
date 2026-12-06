@@ -1,0 +1,10 @@
+{
+  "name": "glosly",
+  "version": "1.0.0",
+  "description": "Glosly: the library of the gaming world. Checked answers to gaming questions, with the source.",
+  "private": true,
+  "scripts": {
+    "test": "node tests/eval.js",
+    "holdout": "node tests/holdout.js"
+  }
+}
