@@ -1,0 +1,211 @@
+[
+ {
+  "id": "elden-ring",
+  "name": "Elden Ring",
+  "aliases": [
+   "elden ring",
+   "eldenring",
+   "shadow of the erdtree"
+  ],
+  "api": "https://eldenring.wiki.gg/api.php",
+  "article": "https://eldenring.wiki.gg/wiki/"
+ },
+ {
+  "id": "minecraft",
+  "name": "Minecraft",
+  "aliases": [
+   "minecraft",
+   "mine craft"
+  ],
+  "api": "https://minecraft.wiki/api.php",
+  "article": "https://minecraft.wiki/w/"
+ },
+ {
+  "id": "terraria",
+  "name": "Terraria",
+  "aliases": [
+   "terraria"
+  ],
+  "api": "https://terraria.wiki.gg/api.php",
+  "article": "https://terraria.wiki.gg/wiki/"
+ },
+ {
+  "id": "hollow-knight",
+  "name": "Hollow Knight",
+  "aliases": [
+   "hollow knight"
+  ],
+  "api": "https://hollowknight.wiki/api.php",
+  "fallback": "https://hollowknight.fandom.com/api.php",
+  "article": "https://hollowknight.wiki/w/"
+ },
+ {
+  "id": "valorant",
+  "name": "Valorant",
+  "aliases": [
+   "valorant",
+   "valo"
+  ],
+  "api": "https://valorant.fandom.com/api.php",
+  "article": "https://valorant.fandom.com/wiki/"
+ },
+ {
+  "id": "stardew-valley",
+  "name": "Stardew Valley",
+  "aliases": [
+   "stardew valley",
+   "stardew"
+  ],
+  "api": "https://stardewvalleywiki.com/mediawiki/api.php",
+  "article": "https://stardewvalleywiki.com/"
+ },
+ {
+  "id": "baldurs-gate-3",
+  "name": "Baldur's Gate 3",
+  "aliases": [
+   "baldur s gate 3",
+   "baldurs gate 3",
+   "bg3",
+   "baldur s gate"
+  ],
+  "api": "https://bg3.wiki/w/api.php",
+  "article": "https://bg3.wiki/wiki/"
+ },
+ {
+  "id": "skyrim",
+  "name": "Skyrim",
+  "aliases": [
+   "skyrim"
+  ],
+  "api": "https://en.uesp.net/w/api.php",
+  "article": "https://en.uesp.net/wiki/",
+  "search": "Skyrim",
+  "namespaces": "*"
+ },
+ {
+  "id": "factorio",
+  "name": "Factorio",
+  "aliases": [
+   "factorio"
+  ],
+  "api": "https://wiki.factorio.com/api.php",
+  "article": "https://wiki.factorio.com/"
+ },
+ {
+  "id": "zelda-totk",
+  "name": "Zelda: Tears of the Kingdom",
+  "aliases": [
+   "tears of the kingdom",
+   "totk",
+   "zelda totk"
+  ],
+  "api": "https://zelda.fandom.com/api.php",
+  "article": "https://zelda.fandom.com/wiki/",
+  "search": "Tears of the Kingdom"
+ },
+ {
+  "id": "zelda-botw",
+  "name": "Zelda: Breath of the Wild",
+  "aliases": [
+   "breath of the wild",
+   "botw",
+   "zelda botw"
+  ],
+  "api": "https://zelda.fandom.com/api.php",
+  "article": "https://zelda.fandom.com/wiki/",
+  "search": "Breath of the Wild"
+ },
+ {
+  "id": "genshin-impact",
+  "name": "Genshin Impact",
+  "aliases": [
+   "genshin",
+   "genshin impact"
+  ],
+  "api": "https://genshin-impact.fandom.com/api.php",
+  "article": "https://genshin-impact.fandom.com/wiki/"
+ },
+ {
+  "id": "league-of-legends",
+  "name": "League of Legends",
+  "aliases": [
+   "league of legends",
+   "lol",
+   "league"
+  ],
+  "api": "https://wiki.leagueoflegends.com/en-us/api.php",
+  "fallback": "https://leagueoflegends.fandom.com/api.php",
+  "article": "https://wiki.leagueoflegends.com/en-us/"
+ },
+ {
+  "id": "fortnite",
+  "name": "Fortnite",
+  "aliases": [
+   "fortnite"
+  ],
+  "api": "https://fortnite.fandom.com/api.php",
+  "article": "https://fortnite.fandom.com/wiki/"
+ },
+ {
+  "id": "pokemon",
+  "name": "Pokémon",
+  "aliases": [
+   "pokemon",
+   "pokémon"
+  ],
+  "api": "https://bulbapedia.bulbagarden.net/w/api.php",
+  "article": "https://bulbapedia.bulbagarden.net/wiki/"
+ },
+ {
+  "id": "dark-souls-3",
+  "name": "Dark Souls III",
+  "aliases": [
+   "dark souls 3",
+   "dark souls iii",
+   "ds3"
+  ],
+  "api": "https://darksouls.fandom.com/api.php",
+  "article": "https://darksouls.fandom.com/wiki/",
+  "search": "Dark Souls III"
+ },
+ {
+  "id": "cyberpunk-2077",
+  "name": "Cyberpunk 2077",
+  "aliases": [
+   "cyberpunk",
+   "cyberpunk 2077"
+  ],
+  "api": "https://cyberpunk.fandom.com/api.php",
+  "article": "https://cyberpunk.fandom.com/wiki/"
+ },
+ {
+  "id": "witcher-3",
+  "name": "The Witcher 3",
+  "aliases": [
+   "witcher 3",
+   "the witcher 3",
+   "witcher"
+  ],
+  "api": "https://witcher.fandom.com/api.php",
+  "article": "https://witcher.fandom.com/wiki/"
+ },
+ {
+  "id": "lethal-company",
+  "name": "Lethal Company",
+  "aliases": [
+   "lethal company"
+  ],
+  "api": "https://lethal-company.fandom.com/api.php",
+  "article": "https://lethal-company.fandom.com/wiki/"
+ },
+ {
+  "id": "helldivers-2",
+  "name": "Helldivers 2",
+  "aliases": [
+   "helldivers 2",
+   "helldivers"
+  ],
+  "api": "https://helldivers.wiki.gg/api.php",
+  "article": "https://helldivers.wiki.gg/wiki/"
+ }
+]
