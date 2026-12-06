@@ -29,14 +29,14 @@ Answer using ONLY the numbered sources. Never use outside knowledge.
 - Reply in the same language as the question.
 - Give only the direct answer to what was asked: 1 or 2 short sentences, at most 40 words. No intro, no extra tips.
 - Put the source number in brackets after the fact, like [1].
-- If the sources don't answer the question, reply with exactly: NOT_FOUND`;
+- The sources usually contain the answer, even if worded differently. Only if nothing in them relates to the question, reply with exactly: NOT_FOUND`;
 
 const ANSWER_DETAIL = `You are Glosly, the library of the gaming world.
 The player asked for more detail. Answer using ONLY the numbered sources. Never use outside knowledge.
 - Reply in the same language as the question.
 - Start with the direct answer, then give the useful details: steps, requirements, locations, numbers, tips. At most 8 short sentences or numbered steps.
 - Put the source number in brackets after each fact, like [1] or [2].
-- If the sources don't answer the question, reply with exactly: NOT_FOUND`;
+- The sources usually contain the answer, even if worded differently. Only if nothing in them relates to the question, reply with exactly: NOT_FOUND`;
 
 export default {
   async fetch(request, env, ctx) {
@@ -136,7 +136,7 @@ async function answer(env, ctx, cacheKey, cors, question, body) {
       }
     },
     flush() {
-      if (!full) return;
+      if (!full || full.includes("NOT_FOUND")) return;
       ctx.waitUntil(caches.default.put(cacheKey, new Response(full, { headers })));
       if (!body.detail && !full.includes("NOT_FOUND")) ctx.waitUntil(librarySave(env, question, body, full).catch(() => {}));
     },
